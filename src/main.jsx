@@ -7,10 +7,10 @@ import {
   Keyboard, Layers, Lightbulb, ListChecks, Menu, PanelLeftClose, PanelLeftOpen,
   Play, RotateCcw, Search, Sparkles, Terminal, X
 } from 'lucide-react';
-import { stages, glossary, coreCount, totalChallenges } from './curriculum';
+import { stages, glossary, coreCount, totalChallenges, requiredCount } from './curriculum';
 import './style.css';
 
-const STORE = 'python-workshop-reference-v2';
+const STORE = 'python-workshop-youai-v3';
 const readProgress = () => { try { return JSON.parse(localStorage.getItem(STORE) || '{}'); } catch { return {}; } };
 const keyFor = (id, i) => `${id}:${i}`;
 const percentage = (part, whole) => whole > 0 ? Math.round((part / whole) * 100) : 0;
@@ -24,11 +24,11 @@ const copyText = async (text) => {
 };
 const addTaskDownload = (stage, challenge, index) => {
   const title = `CHALLENGE ${index + 1}: ${challenge.title}`;
-  const description = [title, challenge.task, `Example: ${challenge.example}`].flatMap(line => line.split('\n').map(part => `# ${part}`)).join('\n');
+  const description = [title, challenge.task, `Example: ${challenge.example}`, `Checks: ${(challenge.tests || []).join("\n")}`].flatMap(line => line.split('\n').map(part => `# ${part}`)).join('\n');
   const starter = `${description}\n\n\n# Write your solution below.\n\n`;
   const blob = new Blob([starter], {type: 'text/x-python;charset=utf-8'});
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = `${stage.id}-${String(index + 1).padStart(2,'0')}-${slug(challenge.title)}.${challenge.language === 'terminal' ? 'txt' : 'py'}`; a.click();
+  const a = document.createElement('a'); a.href = url; a.download = `${stage.id}-${String(index + 1).padStart(2,'0')}-${slug(challenge.title)}.${challenge.language !== 'python' ? 'txt' : 'py'}`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
@@ -47,7 +47,8 @@ function App() {
   const index = currentStage ? stages.indexOf(currentStage) : -1;
   const completedTotal = stages.reduce((sum, stage) => sum + stage.challenges.filter((_, i) => progress[keyFor(stage.id,i)]).length, 0);
   const completedStages = stages.filter(stage => stage.challenges.every((_, i) => progress[keyFor(stage.id,i)])).length;
-  const completePercent = percentage(completedTotal, totalChallenges);
+  const completedRequired = stages.reduce((sum, stage) => sum + stage.challenges.filter((c, i) => !c.optional && progress[keyFor(stage.id,i)]).length, 0);
+  const completePercent = percentage(completedRequired, requiredCount);
   const queried = search.trim().toLowerCase();
   const filtered = useMemo(() => stages.filter(stage => (
     !queried || `${stage.title} ${stage.subtitle} ${stage.concept} ${stage.challenges.map(c => c.title).join(' ')}`.toLowerCase().includes(queried)
@@ -83,11 +84,12 @@ function App() {
 
   function navItem(stage) {
     const realIndex = stages.indexOf(stage);
-    const done = stage.challenges.filter((_, i) => progress[keyFor(stage.id, i)]).length;
+    const required = stage.challenges.filter(c => !c.optional).length;
+    const done = stage.challenges.filter((c, i) => !c.optional && progress[keyFor(stage.id, i)]).length;
     const isCurrent = route === stage.id;
     return <button key={stage.id} type="button" onClick={() => move(stage.id)} title={stage.title} className={`side-item ${isCurrent ? 'side-item-active':''}`}>
       <span className="side-number">{stage.category === 'projects' ? '✦' : formatStep(realIndex + 1)}</span>
-      {!sidebarCollapsed && <><span className="side-title">{stage.title}</span>{done === stage.challenges.length ? <Check className="side-check" size={13} /> : done > 0 ? <span className="side-progress-dot" /> : null}</>}
+      {!sidebarCollapsed && <><span className="side-title">{stage.title}</span>{done === required ? <Check className="side-check" size={13} /> : done > 0 ? <span className="side-progress-dot" /> : null}</>}
     </button>;
   }
   function navGroup(items, label) {
@@ -107,7 +109,7 @@ function App() {
       <div className="side-brand-wrap">
         <button className="side-brand" onClick={() => move('home')} aria-label="Go to workshop home" title="Workshop home">
           <span className="brand-square">PY</span>
-          {!sidebarCollapsed && <span className="brand-name"><b>WORKSHOP</b><b>PYTHON</b></span>}
+          {!sidebarCollapsed && <span className="brand-name"><b>YOUAI</b><b>PYTHON V3</b></span>}
         </button>
         {!sidebarCollapsed && <button className="close-mobile icon-btn" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={18}/></button>}
         <button className="collapse-toggle icon-btn" onClick={() => setSidebarCollapsed(p => !p)} aria-label="Toggle sidebar">{sidebarCollapsed ? <PanelLeftOpen size={15}/> : <PanelLeftClose size={15}/>}</button>
@@ -127,9 +129,9 @@ function App() {
       </div>
       <div className="side-bottom">
         {sidebarCollapsed ? <div className="mini-meter" title={`${completePercent}% completed`}>{completePercent}%</div> : <>
-          <div className="progress-caption"><span>Your progress</span><strong>{completePercent}%</strong></div>
+          <div className="progress-caption"><span>Required progress</span><strong>{completePercent}%</strong></div>
           <div className="progress-track"><div className="progress-fill" style={{width: `${completePercent}%`}} /></div>
-          <div className="progress-meta">{completedTotal} of {totalChallenges} challenges complete</div>
+          <div className="progress-meta">{completedRequired} of {requiredCount} required · {completedTotal} total complete</div>
         </>}
       </div>
     </aside>
@@ -150,13 +152,13 @@ function App() {
               <p>A practical Python learning path. Start with your very first variable, then grow into algorithms, real projects, and the foundations you need for AI.</p>
               <div className="landing-actions"><button className="mint-button" onClick={() => move(stages[0].id)}>Start learning <ArrowRight size={17}/></button><span className="landing-micro">{stages.length} steps <i/> {totalChallenges} progressive challenges</span></div>
             </div>
-            <div className="hero-footer-line">PYTHON 3.12+ <span>—</span> DESIGNED FOR VS CODE</div>
+            <div className="hero-footer-line">PYTHON 3.11+ <span>—</span> DESIGNED FOR VS CODE</div>
           </section>
           <div className="page-body intro-body">
             <div className="eyebrow">THE MISSION</div>
             <h2>Why learn Python?</h2>
             <p className="lead-copy">Python is readable, flexible, and used across automation, web backends, data analysis, and machine learning. This workshop helps you learn the actual programming concepts—not just memorize syntax.</p>
-            <div className="stats-bar">{miniStat(formatStep(coreCount), 'core concepts')}{miniStat(stages.length - coreCount, 'extra stages')}{miniStat(totalChallenges, 'VS Code challenges')}{miniStat('04', 'capstones')}</div>
+            <div className="stats-bar">{miniStat(formatStep(coreCount), 'core concepts')}{miniStat(stages.length - coreCount, 'extra stages')}{miniStat(totalChallenges, 'VS Code challenges')}{miniStat('01', 'final project')}</div>
             <div className="divider-wide"/>
             <div className="eyebrow">HOW IT WORKS</div>
             <h2>A workshop built for learning by doing.</h2>
@@ -168,39 +170,39 @@ function App() {
             <div className="divider-wide"/>
             <div className="eyebrow">YOUR ROADMAP</div>
             <h2>What you will learn.</h2>
-            <p className="soft-copy">11 core concepts, practical Python skills, and four longer projects. Work in order—the difficulty increases gradually.</p>
+            <p className="soft-copy">{requiredCount} required exercises and {totalChallenges-requiredCount} optional challenges, including one final project. Follow the order; skip bonus tasks until you are comfortable with the foundations.</p>
             <div className="roadmap-list">{stages.map((stage,i) => {
               const count = stage.challenges.filter((_, j) => progress[keyFor(stage.id,j)]).length;
               return <button key={stage.id} onClick={() => move(stage.id)} className="roadmap-row"><span className="roadmap-index">{formatStep(i + 1)}</span><span className="roadmap-name">{stage.title}<small>{stage.subtitle}</small></span><span className="roadmap-count">{count}/{stage.challenges.length}</span><ArrowUpRightIcon /></button>;
             })}</div>
-            <div className="readiness-panel"><div><div className="eyebrow">AFTER THE WORKSHOP</div><h3>Ready for the next step?</h3><p>Complete the projects independently and pass the final assessment before moving to NumPy, Pandas, and machine learning basics. Finishing pages alone is not the finish line.</p></div><button className="outline-button" onClick={() => move('projects')}>See capstones <ArrowRight size={15}/></button></div>
+            <div className="readiness-panel"><div><div className="eyebrow">AFTER THE WORKSHOP</div><h3>Ready for the next step?</h3><p>Complete the required exercises and build the final project independently. This workshop teaches Python only; specialist AI and data-library courses are separate. Finishing pages alone is not the finish line.</p></div><button className="outline-button" onClick={() => move('projects')}>See final project <ArrowRight size={15}/></button></div>
           </div>
         </>}
         {currentStage && <>
           <div className="stage-topline"><button onClick={() => move('home')}><ArrowLeft size={13}/> BACK TO THE PATH</button><span>{currentStage.category === 'core' ? 'FOUNDATIONS' : currentStage.category === 'extended' ? 'BEYOND THE BASICS' : 'CAPSTONE PROJECTS'} <span className="stage-topline-dot">·</span> {currentStage.challenges.length} CHALLENGES</span></div>
           <section className="stage-hero"><div className="stage-watermark">{formatStep(index+1)}</div><div className="eyebrow">STEP {formatStep(index+1)} / {formatStep(stages.length)}</div><h1>{currentStage.title}</h1><p>{currentStage.subtitle}</p><div className="stage-hero-progress"><span>{currentStage.challenges.filter((_, i) => progress[keyFor(currentStage.id,i)]).length} of {currentStage.challenges.length} completed</span><div className="progress-track"><div className="progress-fill" style={{width:`${percentage(currentStage.challenges.filter((_,i)=>progress[keyFor(currentStage.id,i)]).length,currentStage.challenges.length)}%`}}/></div></div></section>
           <div className="page-body stage-body">
-            <section className="section-intro"><div className="eyebrow">UNDERSTAND THE CONCEPT</div><h2>Before you start</h2><p className="lead-copy">{currentStage.concept}</p><div className="inline-code-heading"><span><FileCode size={14}/> QUICK EXAMPLE</span><button onClick={() => handleCopy(currentStage.snippet,`example-${currentStage.id}`)}>{copied === `example-${currentStage.id}` ? <Check size={13}/> : <Copy size={13}/>} {copied === `example-${currentStage.id}` ? 'COPIED' : 'COPY'}</button></div><pre className="code-snippet"><code>{currentStage.snippet}</code></pre>
+            <section className="section-intro"><div className="eyebrow">UNDERSTAND THE CONCEPT</div><h2>Before you start</h2><p className="lead-copy">{currentStage.concept}</p><div className="lesson-details"><p><strong>Prerequisites:</strong> {currentStage.prerequisites}</p><p><strong>Learning objective:</strong> {currentStage.objective}</p><h3>Concept guide</h3>{currentStage.notes.map((note,i)=><p key={i}>{note}</p>)}</div><div className="inline-code-heading"><span><FileCode size={14}/> QUICK EXAMPLE</span><button onClick={() => handleCopy(currentStage.snippet,`example-${currentStage.id}`)}>{copied === `example-${currentStage.id}` ? <Check size={13}/> : <Copy size={13}/>} {copied === `example-${currentStage.id}` ? 'COPIED' : 'COPY'}</button></div><pre className="code-snippet"><code>{currentStage.snippet}</code></pre>
               <div className="keypoint-box"><div className="keypoint-heading"><Lightbulb size={17}/> KEY TAKEAWAYS</div><ul>{currentStage.takeaways.map((item,i) => <li key={i}><Check size={14}/><span>{item}</span></li>)}</ul><div className="mistake-line"><Info size={15}/><span><b>Common mistake:</b> {currentStage.mistakes}</span></div></div>
             </section>
             <div className="section-divider"/>
-            <section className="challenges-section"><div className="eyebrow">PRACTICE IN VS CODE</div><h2>Exercises on {currentStage.title}</h2><p className="soft-copy">Read the task, solve it yourself in a Python file, and open the guided solution only when you're ready to compare. Mark exercises complete after you solve them.</p>
+            <section className="challenges-section"><div className="eyebrow">PRACTICE IN VS CODE</div><h2>Exercises on {currentStage.title}</h2><p className="soft-copy">Read the task, solve it yourself in a Python file, and open the guided solution only when you're ready to compare. Check the expected results before marking an exercise complete. Optional challenges are not needed for required progress.</p>
               <div className="exercise-stack">{currentStage.challenges.map((exercise, i) => {
                 const done = !!progress[keyFor(currentStage.id,i)];
                 return <article className={`exercise ${done ? 'exercise-done' : ''}`} key={i} id={`challenge-${i+1}`}>
-                  <div className="exercise-label"><span>CHALLENGE {formatStep(i+1)}</span><span className={`difficulty difficulty-${exercise.level.toLowerCase()}`}>{exercise.level}</span></div>
+                  <div className="exercise-label"><span>CHALLENGE {formatStep(i+1)}</span><span className={`difficulty difficulty-${exercise.level.toLowerCase()}`}>{exercise.level}</span><span className={exercise.optional ? "path-tag bonus-tag" : "path-tag"}>{exercise.optional ? "OPTIONAL" : "REQUIRED"}</span></div>
                   <div className="exercise-title-row"><h3>{exercise.title}</h3>{done && <CheckCircle2 size={18} className="done-icon"/>}</div>
-                  <p>{exercise.task}</p>
+                  <p className="exercise-task">{exercise.task}</p>
                   <div className="exercise-example"><span>EXAMPLE</span><code>{exercise.example}</code></div>
-                  <div className="exercise-actions"><button className="guide-button" onClick={() => openSolution(currentStage.id,i)}><Lightbulb size={14}/> VIEW GUIDED SOLUTION <ArrowRight size={13}/></button><button className="quiet-button" onClick={() => addTaskDownload(currentStage,exercise,i)} title="Download a Python starter file with the task"><Download size={14}/> {exercise.language === 'terminal' ? 'TASK .TXT' : 'STARTER .PY'}</button><button className="quiet-button mark-button" onClick={() => toggleDone(currentStage.id,i)}>{done ? <CheckCircle2 size={15}/> : <Circle size={15}/>} {done ? 'COMPLETED' : 'MARK DONE'}</button></div>
+                  <details className="exercise-checks"><summary>Expected results &amp; test cases ({exercise.tests.length})</summary><ul>{exercise.tests.map((test,j)=><li key={j}>{test}</li>)}</ul></details><details className="exercise-checks"><summary>Need a small hint?</summary><p>{exercise.hint}</p></details><div className="exercise-actions">{currentStage.id === "projects" && <a className="quiet-button" href="./railway-starter.zip" download><Download size={14}/> PROJECT STARTER ZIP</a>}<button className="guide-button" onClick={() => openSolution(currentStage.id,i)}><Lightbulb size={14}/> VIEW GUIDED SOLUTION <ArrowRight size={13}/></button><button className="quiet-button" onClick={() => addTaskDownload(currentStage,exercise,i)} title="Download a Python starter file with the task"><Download size={14}/> {exercise.language !== 'python' ? 'TASK .TXT' : 'STARTER .PY'}</button><button className="quiet-button mark-button" onClick={() => toggleDone(currentStage.id,i)}>{done ? <CheckCircle2 size={15}/> : <Circle size={15}/>} {done ? 'COMPLETED' : 'MARK DONE'}</button></div>
                 </article>;
               })}</div>
             </section>
-            <div className="stage-footer"><div><div className="eyebrow">KEEP YOUR MOMENTUM</div><h3>{nextRoute ? 'Ready for the next concept?' : 'You reached the end of the path.'}</h3><p>Understanding comes from practice, not just reading answers.</p></div><div className="stage-footer-actions">{prevRoute && <button className="outline-button" onClick={() => move(prevRoute.id)}><ArrowLeft size={15}/> Previous</button>}{nextRoute ? <button className="mint-button" onClick={() => move(nextRoute.id)}>Next step <ArrowRight size={16}/></button> : <button className="mint-button" onClick={() => move('home')}>Back to overview <ArrowRight size={16}/></button>}</div></div>
+            <div className="self-check"><strong>Before moving on</strong><p>{currentStage.check}</p></div><div className="stage-footer"><div><div className="eyebrow">KEEP YOUR MOMENTUM</div><h3>{nextRoute ? 'Ready for the next concept?' : 'You reached the end of the path.'}</h3><p>Understanding comes from practice, not just reading answers.</p></div><div className="stage-footer-actions">{prevRoute && <button className="outline-button" onClick={() => move(prevRoute.id)}><ArrowLeft size={15}/> Previous</button>}{nextRoute ? <button className="mint-button" onClick={() => move(nextRoute.id)}>Next step <ArrowRight size={16}/></button> : <button className="mint-button" onClick={() => move('home')}>Back to overview <ArrowRight size={16}/></button>}</div></div>
           </div>
         </>}
         {route === 'glossary' && <><div className="stage-topline"><button onClick={() => move('home')}><ArrowLeft size={13}/> BACK TO THE PATH</button><span>REFERENCE GUIDE</span></div><section className="stage-hero glossary-hero"><div className="eyebrow">A QUICK REFERENCE</div><h1>Python glossary</h1><p>Clear definitions of words you will see throughout your programming journey.</p></section><div className="page-body stage-body glossary-body"><div className="eyebrow">THE VOCABULARY</div><h2>Learn the language of programming.</h2><div className="glossary-grid">{glossary.map(([term,definition]) => <div key={term} className="glossary-item"><h3>{term}</h3><p>{definition}</p></div>)}</div><div className="stage-footer"><div><h3>Go back to learning.</h3><p>The glossary is always available from the sidebar.</p></div><button className="mint-button" onClick={() => move(stages[0].id)}>Start learning <ArrowRight size={16}/></button></div></div></>}
-        <footer className="site-footer"><span><span className="footer-mark">PY</span> PYTHON WORKSHOP</span><span>Learn with purpose. Build in VS Code.</span><button onClick={() => setShowReset(true)}>RESET PROGRESS <RotateCcw size={12}/></button></footer>
+        <footer className="site-footer"><span><span className="footer-mark">PY</span> YOUAI · PYTHON WORKSHOP V3</span><span>Learn with purpose. Build in VS Code.</span><button onClick={() => setShowReset(true)}>RESET PROGRESS <RotateCcw size={12}/></button></footer>
       </main>
     </div>
 
@@ -213,7 +215,7 @@ function App() {
         <div className="walkthrough-heading"><Lightbulb size={16}/> THE REASONING</div>
         <ol className="walkthrough-steps">{solutionExercise.walkthrough.map((line,i) => <li key={i}><span>{formatStep(i+1)}</span><p>{line}</p></li>)}</ol>
         <div className="hint-panel"><div className="hint-title"><Sparkles size={15}/> A SMALL HINT</div><p>{solutionExercise.hint}</p></div>
-        <div className="solution-toggle"><span>{solutionExercise.language === 'terminal' ? 'TERMINAL COMMANDS' : 'REFERENCE SOLUTION'}</span><button onClick={() => setSolutionCodeVisible(v=>!v)}>{solutionCodeVisible ? 'HIDE CODE' : 'REVEAL CODE'} <ChevronDown className={solutionCodeVisible?'flip':''} size={13}/></button></div>
+        <div className="solution-toggle"><span>{solutionExercise.language === 'terminal' ? 'TERMINAL COMMANDS' : solutionExercise.language === 'multifile' ? 'MULTI-FILE EXAMPLE — SPLIT AS LABELED' : 'REFERENCE SOLUTION'}</span><button onClick={() => setSolutionCodeVisible(v=>!v)}>{solutionCodeVisible ? 'HIDE CODE' : 'REVEAL CODE'} <ChevronDown className={solutionCodeVisible?'flip':''} size={13}/></button></div>
         {solutionCodeVisible ? <><pre className="modal-code"><code>{solutionExercise.solution}</code></pre><button className="copy-solution" onClick={() => handleCopy(solutionExercise.solution,'solution')}>{copied==='solution'?<Check size={15}/>:<Copy size={15}/>} {copied==='solution'?'COPIED TO CLIPBOARD':'COPY SOLUTION'}</button></> : <div className="solution-hidden"><Code2 size={17}/> The reference code is hidden so you can try the exercise first.</div>}
         <div className="modal-footer"><button className="outline-button" onClick={closeSolution}>Close</button><button className="mint-button" onClick={() => {toggleDone(activeSolution.stageId,activeSolution.challengeIndex);closeSolution();}}>{progress[keyFor(activeSolution.stageId,activeSolution.challengeIndex)] ? 'Mark as not done' : 'I solved it'} <Check size={15}/></button></div>
       </section>

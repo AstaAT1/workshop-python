@@ -1,61 +1,40 @@
-# Python Workshop — Reference-inspired learning path
+# YouAI — Python Workshop V3
 
-**Language:** English throughout the website and curriculum.
+A beginner-first, English-language Python learning path. The site uses the original V2 React/Vite interface; the Python curriculum, ordering, guidance and final assessment have been revised. Python only: no AI projects, NumPy, Pandas or ML training in this workshop.
 
-A complete front-end learning site built with React, Vite, and Tailwind CSS. Its information architecture and dark-green visual direction closely follow the user-provided JavaScript workshop video: compact left sidebar, concept pages, vertically stacked VS Code challenges, and guided walkthrough dialogs. The content itself is entirely about Python, independently written in English.
+## What's included
+- 20 stages, 114 challenges: 101 required (including the final project), 13 optional.
+- Setup, syntax, input/types, control flow, strings and collections, functions, iteration tools, search/sort, error handling, modules, files/JSON/CSV, OOP, tests, and general data processing.
+- Concept guides, prerequisites, objectives, examples, expected results/test checks, independent hints, guided reference code, and a glossary.
+- One integrated Railway Station Manager capstone, with a downloadable starter ZIP, seed JSON, requirements, milestones and acceptance checks. Its skeleton intentionally leaves the implementation to learners.
+- Required progress excludes optional challenges. All progress is self-reported in localStorage; V3 starts with a new progress key because exercises were reordered and changed.
 
-## What's inside
+## Run the website
+Requires Node.js 20.19+ or 22.12+ and npm. Install Python 3.11+ and the VS Code Python extension separately for the exercises.
 
-- **18 learning stages:** the 11 core concepts mirror the JavaScript workshop progression (variables, operators, conditions, advanced conditions, loops, advanced loops, lists, strings, functions, dictionaries, search and sorting). Seven additional stages cover files/JSON, exceptions, environments, OOP, testing, data preparation, and projects.
-- **100 challenges:** unique prompts, sample expectations, hints, three-step guided reasoning and a reference solution. The final four are capstone projects with **architecture starters**, not turnkey implementations.
-- **Glossary:** 30 terms.
-- **Progress tracking:** learners explicitly mark exercises complete in their browser; stored locally using `localStorage` (not synchronized across devices).
-- **VS Code-first workflow:** there is deliberately *no embedded editor*. Each challenge offers a download of a starter `.py` containing instructions, while the explanation dialog reveals example code when requested.
-- **Responsive:** sidebar adapts to a drawer on narrow screens.
-
-## Requirements
-
-- Node.js 20.19+ or 22.12+ is recommended by modern Vite. Node.js 22 LTS is a reliable choice.
-- To run the examples in VS Code, install **Python 3.11+** separately and select its interpreter in VS Code.
-
-## Development
-
-```bash
-npm install
+```sh
+npm ci
 npm run dev
 ```
 
-Vite will display a local URL, typically `http://localhost:5173`.
+Production:
 
-## Production build
-
-```bash
+```sh
 npm run build
 npm run preview
 ```
 
-This emits the production site in `dist/`. No runtime server is required once deployed.
+The prebuilt `dist/` is included in the ZIP. To serve it without Node, from the project root run `python -m http.server 8000 --directory dist` (or use python3 / py), then open http://localhost:8000. Do not open dist/index.html directly via file://.
 
-## Deploy to Vercel
+For Vercel: import the repository, use Vite, `npm run build`, output `dist`. No API keys or server are needed. The lockfile is included; `node_modules` and Git history are excluded.
 
-1. Upload this project's files to a GitHub repository (put `package.json` at the root).
-2. Vercel → **Add New Project** → Import the repository.
-3. Framework: **Vite**; Build command: `npm run build`; Output directory: `dist`.
-4. Deploy. No server environment variables or API keys are required.
+## Learning workflow
+1. Read the stage's concept guide and run the small example.
+2. Solve required exercises in VS Code without opening solutions first. Early numeric exercises assume valid input unless validation is requested; later stages add robust error handling.
+3. Check normal, boundary and empty/invalid inputs as appropriate. Download the task starter or create your own Python file. For terminal/multi-file exercises, follow the labeled instructions rather than pasting every line into one script.
+4. Use the small hint when stuck. Open the guided explanation only if necessary, and compare your own code with the reference.
+5. Mark completion after solving and explaining the task. Optional exercises can be skipped.
+6. Complete the railway project independently. See LEARNING_CHECKPOINTS.md for the readiness criteria.
 
-## Recommended learning workflow
-
-1. Read the learning notes and the short code example for the concept.
-2. For each challenge, download its `.py` starter or create the file yourself in VS Code.
-3. Solve it, run it, try normal and edge cases, and debug errors independently.
-4. Only then open **View guided solution**. The walkthrough is visible first; reference code is hidden until **Reveal code**.
-5. Mark it as done *only after solving*, then move to the next exercise.
-6. Attempt the final project without copying the provided starter architecture.
-
-## Notes & limitations
-
-- This is a **self-paced guide**, not a Python execution or auto-grading service. Progress is self-reported; exercises are solved outside the website.
-- Examples in advanced modules can include paths and terminal commands; these are marked in the tasks and require actual files/terminal in VS Code.
-- The capstone solution area gives a **partial starting architecture**, not a complete reference implementation. Build the remaining features independently.
-- Progress can be reset from the website footer. Clearing browser storage also clears progress.
-- Completing the workshop is a great preparation for advanced Python and a later dedicated NumPy/Pandas/ML curriculum, but proficiency depends on independent practice, correct results, and handling unfamiliar problems.
+## Limits
+The website does not execute Python or automatically grade submissions. Expected results are manual checks; some exercises require sample files, terminal commands, multiple files, or optional dependencies. The final project starter is not an implementation. Progress is local to the current browser and is not synchronized.
